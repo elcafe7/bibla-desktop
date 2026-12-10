@@ -1,1 +1,14 @@
-{"description":"Bibla Lingua desktop port: single-file HTML/TS reader over per-book JSON packs","devDependencies":{"typescript":"^5"},"name":"bibla-desktop","private":true,"scripts":{"build":"python3 tools/build.py","export-all":"python3 tools/export_packs.py --all","export-samples":"python3 tools/export_packs.py --index JHN GEN","test":"node tests/smoke.mjs"}}
+{
+  "description": "Bibla Lingua desktop: single-file HTML/TS reader over distributed per-view JSON files",
+  "devDependencies": {
+    "typescript": "^5"
+  },
+  "name": "bibla-desktop",
+  "private": true,
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "export-all": "python3 tools/export_packs.py --all",
+    "export-samples": "python3 tools/export_packs.py JHN GEN",
+    "test": "node tests/smoke.mjs"
+  }
+}

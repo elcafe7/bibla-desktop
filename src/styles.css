@@ -171,3 +171,11 @@ td small { display: block; color: var(--muted); }
   .book-hero { flex-direction: column; align-items: start; }
   .mini-stats { text-align: start; }
 }
+.loader-actions { flex-wrap: wrap; }
+.definition { margin: 1rem 0; }
+.definition-meta { color: var(--muted); font-size: .85rem; margin-bottom: .5rem; }
+.definition-article { line-height: 1.6; }
+.senses { margin: .75rem 0 0; padding-inline-start: 1.5rem; }
+.senses li { margin: .25rem 0; }
+.loading { text-align: center; color: var(--muted); }
+.hint { color: var(--muted); }

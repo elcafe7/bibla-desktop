@@ -1,5 +1,5 @@
 /* Smoke test: run the built index.html script in Node with a DOM stub,
-   ingest the sample packs, and render every view. */
+   ingest distributed data files, and render every view. */
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert";
@@ -34,64 +34,96 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 
 const test = `
-;(function () {
-  const packs = ${JSON.stringify(["bibla-index.json", "bibla-JHN.json", "bibla-GEN.json"])};
+globalThis.__promise = (async function () {
   const fs = globalThis.__fs;
-  for (const name of packs) {
-    const err = ingest(JSON.parse(fs.readFileSync(${JSON.stringify(root)} + "data/" + name, "utf8")), name);
+  const load = rel => {
+    const err = ingest(JSON.parse(fs.readFileSync(
+      ${JSON.stringify(root)} + "data/" + rel, "utf8")), rel);
     if (err) throw new Error(err);
-  }
-  const out = {};
-  const go = hash => { location.hash = hash; render(); return document.querySelector("#app").innerHTML; };
+  };
+  for (const rel of [
+    "index.json",
+    "books/JHN/overview.json", "books/JHN/chapters/001.json",
+    "books/JHN/lexicon/index.json", "books/JHN/lessons.json",
+    "books/GEN/overview.json", "books/GEN/chapters/001.json",
+    "books/GEN/lexicon/index.json",
+    "definitions/grc/G30.json",
+  ]) load(rel);
 
-  out.home = go("#/");
-  out.jhnOverview = go("#?book=JHN&view=overview");
-  out.jhnReader = go("#?book=JHN&view=reader&chapter=1&verse=1");
-  out.jhnLexicon = go("#?book=JHN&view=lexicon&q=" + encodeURIComponent("λόγος"));
-  out.jhnLexeme = go("#?book=JHN&view=lexeme&lemma=" + encodeURIComponent("λόγος") + "&strong=3056&pos=noun");
-  out.jhnLessons = go("#?book=JHN&view=lessons&stage=1");
-  const firstLesson = state.packs.get("JHN").lessons.path[0].lesson_id;
-  out.jhnLesson = go("#?book=JHN&view=lesson&lesson=" + encodeURIComponent(firstLesson));
-  // progress persistence, learning-app style
+  const logos = state.lexiconIndexes.get("JHN").entries
+    .find(e => e.lemma === "λόγος" && String(e.strong) === "3056");
+  if (!logos) throw new Error("λόγος summary missing");
+  load("books/JHN/lexicon/" + String(logos.shard).padStart(3, "0") + ".json");
+
+  const firstPath = state.lessonPaths.get("JHN").path[0];
+  load("lessons/grc/" + String(firstPath.blueprint_shard).padStart(3, "0") + ".json");
+
+  const out = {};
+  const go = async hash => {
+    location.hash = hash;
+    await render();
+    return document.querySelector("#app").innerHTML;
+  };
+
+  out.home = await go("#/");
+  out.jhnOverview = await go("#?book=JHN&view=overview");
+  out.jhnReader = await go("#?book=JHN&view=reader&chapter=1&verse=1");
+  out.jhnLexicon = await go("#?book=JHN&view=lexicon&q=" + encodeURIComponent("λόγος"));
+  out.jhnLexeme = await go("#?book=JHN&view=lexeme&lemma=" +
+    encodeURIComponent("λόγος") + "&strong=3056&pos=noun");
+  out.jhnLessons = await go("#?book=JHN&view=lessons&stage=1");
+  const firstLesson = firstPath.lesson_id;
+  out.jhnLesson = await go("#?book=JHN&view=lesson&lesson=" +
+    encodeURIComponent(firstLesson));
   const p = getProgress("JHN"); p.done[firstLesson] = true; setProgress("JHN", p);
   out.progressSaved = getProgress("JHN").done[firstLesson] === true;
-  out.lessonsAfterDone = go("#?book=JHN&view=lessons&stage=1");
-  out.genReader = go("#?book=GEN&view=reader&chapter=1&verse=1");
-  out.genLexicon = go("#?book=GEN&view=lexicon");
-  const gen = state.packs.get("GEN");
-  out.genSyntax = syntaxFor(gen, 1, 1).length;
-  const jhn = state.packs.get("JHN");
-  out.jhnSyntax = syntaxFor(jhn, 1, 1).length;
-  const v = verseOf(jhn, 1, 1);
-  out.tokenDetail = tokenDetailHtml(jhn, tok(jhn, v.tokens[3]));
-  out.badPack = ingest({ hello: 1 }, "x.json");
-  globalThis.__out = out;
+  out.lessonsAfterDone = await go("#?book=JHN&view=lessons&stage=1");
+  out.genReader = await go("#?book=GEN&view=reader&chapter=1&verse=1");
+  out.genLexicon = await go("#?book=GEN&view=lexicon");
+  out.genSyntax = syntaxFor(state.chapters.get("GEN:1"), 1).length;
+  const jhnChapter = state.chapters.get("JHN:1");
+  out.jhnSyntax = syntaxFor(jhnChapter, 1).length;
+  const verse = verseOf(jhnChapter, 1);
+  const logosToken = verse.tokens.map(t => tok(jhnChapter, t))
+    .find(d => d.lemma === "λόγος");
+  const def = await ensureDefinition("grc", "G3056");
+  out.tokenDetail = tokenDetailHtml(
+    state.overviews.get("JHN"), logosToken, def ? [def] : []);
+  out.badFile = ingest({ hello: 1 }, "x.json");
+  out.legacyRejectedShape = ingest({ format: "bibla-book-pack" }, "old.json");
+  return out;
 })();`;
 
 sandbox.__fs = await import("node:fs");
 vm.runInContext(js + test, sandbox);
-const o = sandbox.__out;
+const o = await sandbox.__promise;
 
 assert.match(o.home, /Sixty-six corpus books/);
 assert.equal((o.home.match(/book-card/g) || []).length, 66, "66 book cards");
 assert.match(o.home, /613,690|tagged tokens/);
+assert.match(o.home, /STEPBible definitions/);
 assert.match(o.jhnOverview, /Authorial profile/);
 assert.match(o.jhnReader, /Ἐν ἀρχῇ ἦν ὁ Λόγος/);
 assert.match(o.jhnReader, /Syntax nodes covering/);
 assert.ok(o.jhnSyntax > 0, "John syntax nodes");
 assert.match(o.jhnLexicon, /λόγος/);
+assert.match(o.jhnLexeme, /Definition/);
+assert.match(o.jhnLexeme, /inward thought is expressed|word/);
 assert.match(o.jhnLexeme, /Inflected forms/);
 assert.match(o.jhnLexeme, /Examples/);
 assert.match(o.jhnLessons, /Stage 1 learning path/);
 assert.match(o.jhnLesson, /Objective/);
 assert.equal(o.progressSaved, true);
 assert.match(o.lessonsAfterDone, /1 of\s+[\d,]+ marked done/);
-assert.match(o.genReader, /רֵאשׁ/);
+assert.match(o.genReader, /dir="rtl"/);
 assert.match(o.genReader, /רֵאשׁ/);
 assert.ok(o.genSyntax > 0, "Genesis syntax nodes");
 assert.match(o.genLexicon, /Genesis lexicon/);
 assert.match(o.tokenDetail, /lemma/);
-assert.match(o.badPack, /not a Bibla pack/);
-console.log("smoke OK: home(66 books), overview, reader JHN+GEN(RTL),",
-  "lexicon, lexeme, lessons, lesson, progress, syntax",
+assert.match(o.tokenDetail, /Definition/);
+assert.match(o.tokenDetail, /G3056/);
+assert.match(o.badFile, /not a Bibla data file/);
+assert.match(o.legacyRejectedShape, /legacy pack without code/);
+console.log("smoke OK: distributed index/overview/chapter/lexicon/lessons,",
+  "definition in lexeme + token detail, GEN RTL, progress, syntax",
   `(JHN ${o.jhnSyntax} nodes, GEN ${o.genSyntax} nodes at 1:1)`);

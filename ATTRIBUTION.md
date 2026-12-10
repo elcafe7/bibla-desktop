@@ -1,6 +1,6 @@
 # Attribution
 
-The data packs in `data/` are exported from the Bibla Lingua corpora, which
+The distributed data files in `data/` are exported from the Bibla Lingua corpora, which
 derive from the following sources. Their licenses govern the data; please
 retain these notices in any redistribution.
 

@@ -29,7 +29,7 @@ __CSS__
 <footer class="site-footer">
   <p>MACULA Greek and Hebrew Linguistic Datasets · CC BY 4.0 ·
   Corpus evidence remains distinct from editorial claims.</p>
-  <p>Desktop port — no server, packs stay on this machine.</p>
+  <p>Desktop port — distributed data files, fetched per view.</p>
 </footer>
 <script>
 "use strict";
@@ -44,11 +44,11 @@ def main():
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "app.js"
         cmd = (["tsc"] if shutil.which("tsc")
-               else ["npx", "-y", "-p", "typescript", "tsc"])
+               else ["npx", "-y", "-p", "typescript@5", "tsc"])
         r = subprocess.run(cmd + [str(ROOT / "src/app.ts"),
                                   "--target", "ES2020",
                                   "--lib", "ES2020,DOM,DOM.Iterable",
-                                  "--strict", "--outFile", str(out)],
+                                  "--strict", "--outDir", td],
                            capture_output=True, text=True)
         if r.returncode:
             print(r.stdout, r.stderr, file=sys.stderr)
