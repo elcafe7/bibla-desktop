@@ -179,3 +179,5 @@ td small { display: block; color: var(--muted); }
 .senses li { margin: .25rem 0; }
 .loading { text-align: center; color: var(--muted); }
 .hint { color: var(--muted); }
+details.loader summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+details.loader > div { margin-top: .75rem; }

@@ -10,15 +10,23 @@ browser's localStorage, keyed by stable book code and lesson id.
 
 ## Run it
 
-- **GitHub Pages / any static host:** open the page. The home view fetches
-  `data/index.json`; opening a book fetches its overview; the reader fetches
-  one chapter file; lexicon, lexeme, lessons, lesson, and token-definition
-  views each fetch only their own file.
-- **`file://`:** open `index.html`, then use **Open data folder…** and select
-  the exported `data` folder, or open/drop individual JSON files (index,
-  overview, chapter, lexicon index/shard, lessons, lesson/definition
-  shards), or paste one JSON file. Legacy per-book packs are still accepted
-  and split in memory, but the distributed layout is the supported export.
+- **GitHub Pages / any static host:** open the page and it is simply the
+  website — no load step, no file picker, no JSON language in the
+  interface. The home view opens straight into the sixty-six book cards;
+  each view quietly fetches only its own small file (overview, one chapter,
+  lexicon index/shard, lesson path/blueprint, definition shard) with a
+  brief loading state. Fetched files are cached in memory, and `sw.js`
+  (service worker, same-origin root scope) adds Cache Storage for repeat
+  visits: app shell network-first, data files stale-while-revalidate so
+  re-exports still arrive. Routes are deep-linkable and back-button
+  friendly, e.g. `#?book=JHN&view=reader&chapter=1&verse=1`,
+  `#?book=GEN&view=lexeme&lemma=…&strong=…&pos=…`,
+  `#?book=JHN&view=lesson&lesson=…`.
+- **`file://` fallback:** open `index.html`, expand the small **Open local
+  data** affordance, and select the exported `data` folder, or open/drop
+  individual JSON files, or paste one JSON file. Legacy per-book packs are
+  still accepted and split in memory, but the distributed layout is the
+  supported export.
 
 ## Distributed data layout
 
@@ -97,7 +105,9 @@ clears `data/` first, so stale layouts (including the old
 ## Verification
 
 `tests/smoke.mjs` runs the built `index.html` script in Node against a DOM
-stub, ingests real distributed files, and renders: home with 66 book
+stub with a fetch stub over the real distributed files, and renders: a
+hosted deep link straight into John 1:1 with no load UI or JSON/pack
+language, home with 66 book
 cards, John overview, John 1:1 reader + syntax, λόγος lexicon search,
 lexeme with STEPBible definition article, lesson path/detail, mark-done
 progress round-trip, Genesis 1:1 RTL reader + lexicon, token detail with

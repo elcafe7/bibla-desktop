@@ -153,7 +153,12 @@ async function loadFiles(files: FileList | File[]) {
   if (!loaded && !state.errors.length)
     state.errors.push("No JSON data files were found in that selection.");
   failedFetches.clear();
-  void render();
+  if (isHttp() && typeof navigator !== "undefined" &&
+    "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("sw.js").catch(() => { });
+}
+
+void render();
 }
 
 const isHttp = () => location.protocol.startsWith("http");
@@ -319,10 +324,16 @@ const strongLabel = (corpusKey: string, strong: any) =>
 
 /* ---------- views ---------------------------------------------------------- */
 function loaderHtml(): string {
+  if (isHttp()) {
+    return state.errors.length ? `<section class="loader">
+      <ul class="errors">${state.errors.map(() =>
+        `<li>Something could not be loaded. Check your connection and try again.</li>`).join("")}</ul>
+    </section>` : "";
+  }
   const loaded = [...state.overviews.keys()].sort();
-  return `<section class="loader">
+  return `<details class="loader" ${state.errors.length ? "open" : ""}>
+    <summary>Open local data</summary>
     <div>
-      <strong>Distributed data</strong>
       <span>${state.index ? "index loaded" : "no index yet"}${
         loaded.length ? ` · books opened: ${loaded.join(", ")}` : ""}${
         state.chapters.size ? ` · ${state.chapters.size} chapter file(s)` : ""}</span>
@@ -334,10 +345,9 @@ function loaderHtml(): string {
     </div>
     <input type="file" id="fileInput" accept=".json,application/json" multiple hidden>
     <input type="file" id="folderInput" webkitdirectory hidden>
-    <p class="hint">${isHttp()
-      ? "Served over http(s): each view fetches only its own small file from <code>data/</code>."
-      : "On <code>file://</code>, open the exported <code>data</code> folder, or drop individual JSON files (index, overview, chapter, lexicon, lessons) anywhere on this page."}
-    Nothing is uploaded.</p>
+    <p class="hint">Local fallback only: open the exported <code>data</code>
+    folder, or drop individual JSON files (index, overview, chapter, lexicon,
+    lessons) anywhere on this page. Nothing is uploaded.</p>
     ${state.errors.length ? `<ul class="errors">${state.errors.map(e =>
       `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
     <div id="pasteBox" hidden>
@@ -345,7 +355,7 @@ function loaderHtml(): string {
         placeholder='{"format":"bibla-chapter",…}'></textarea>
       <button class="button" id="pasteLoad" type="button">Load pasted file</button>
     </div>
-  </section>`;
+  </details>`;
 }
 
 function homeHtml(): string {
@@ -541,7 +551,8 @@ function lessonsHtml(overview: Row, lessons: Row, r: Route): string {
 
 function lessonHtml(overview: Row, blueprint: Row | undefined, r: Route): string {
   if (!blueprint) return `<section class="empty"><h2>Lesson not found</h2>
-    <p>Its blueprint shard is not loaded yet.</p></section>`;
+    <p>${isHttp() ? "This lesson could not be loaded. Check your connection and try again."
+      : "Its blueprint shard is not loaded yet."}</p></section>`;
   const prog = getProgress(overview.code);
   const done = !!prog.done[r.lesson];
   return `<article class="lesson">
@@ -570,6 +581,7 @@ function readerHtml(overview: Row, chapter: Row | undefined, r: Route): string {
         chapter: cv[0], verse: cv[1] })}">${label}</a>` : "";
   if (!chapter || !verse) return `<section class="empty"><h2>Verse not found</h2>
     <p>${chapter ? `${esc(overview.book.title)} ${r.chapter} has no verse ${r.verse}.`
+      : isHttp() ? "This chapter could not be loaded. Check your connection and try again."
       : `Chapter file <code>data/books/${esc(overview.code)}/chapters/${pad3(r.chapter)}.json</code> is not loaded yet.`}</p>
     ${refLink(list[0] ?? null, "Open first verse")}</section>`;
   const nodes = syntaxFor(chapter, r.verse);
@@ -623,8 +635,9 @@ function tokenDetailHtml(overview: Row, d: Row, definitions: Row[] = []): string
     ${definitions.length ? `<h3>Definition</h3>${definitions.map((def, i) =>
       definitionHtml(def, tiers[i])).join("")}`
       : d.definition_ids
-        ? `<p class="hint">Definition shard not loaded yet; open the data
-           folder or serve over http(s) to fetch it.</p>`
+        ? `<p class="hint">${isHttp()
+            ? "The definition could not be loaded. Check your connection and try again."
+            : "Definition shard not loaded yet; open the data folder to load it."}</p>`
         : `<p class="hint">No STEPBible definition is joined to this token.</p>`}
     <a class="button ghost" href="${link({ book: overview.code, view: "lexeme",
       lemma: d.lemma, strong: d.strong, pos: d.pos,
@@ -638,8 +651,10 @@ function missingHtml(r: Route): string {
   const path = !r.book ? "data/index.json"
     : `data/books/${r.book}/overview.json`;
   return `<section class="empty"><h1>${known ? esc(known.title) : esc(r.book ?? "Bibla Lingua")}</h1>
-    <p><code>${esc(path)}</code> is not loaded yet. Open the exported
-    <code>data</code> folder above, or drop the file on this page.</p>
+    <p>${isHttp()
+      ? "This could not be loaded. Check your connection and try again."
+      : `<code>${esc(path)}</code> is not loaded yet. Open the exported
+         <code>data</code> folder above, or drop the file on this page.`}</p>
     <p><a href="#/">Return to the corpus</a></p></section>`;
 }
 
@@ -699,7 +714,7 @@ async function render(): Promise<void> {
   if (isHttp() && missingForRoute(r)) {
     $("#app").innerHTML = loaderHtml() +
       `<section class="empty loading"><h2>Loading…</h2>
-       <p>Fetching only the file this view needs.</p></section>`;
+       <p>One moment.</p></section>`;
     wire(r);
     await ensureRoute(r);
     if (seq !== renderSeq) return;
@@ -708,15 +723,15 @@ async function render(): Promise<void> {
 }
 
 function wire(r: Route) {
-  const input = $("#fileInput") as HTMLInputElement;
-  input.addEventListener("change", () => {
+  const input = document.querySelector("#fileInput") as HTMLInputElement | null;
+  input?.addEventListener("change", () => {
     if (input.files) void loadFiles(input.files);
   });
-  const folder = $("#folderInput") as HTMLInputElement;
-  folder.addEventListener("change", () => {
+  const folder = document.querySelector("#folderInput") as HTMLInputElement | null;
+  folder?.addEventListener("change", () => {
     if (folder.files) void loadFiles(folder.files);
   });
-  $("#pasteBtn").addEventListener("click", () => {
+  document.querySelector("#pasteBtn")?.addEventListener("click", () => {
     const box = $("#pasteBox"); box.hidden = !box.hidden;
   });
   $("#pasteLoad")?.addEventListener("click", () => {
@@ -727,7 +742,12 @@ function wire(r: Route) {
       if (err) state.errors.push(err);
     } catch (e) { state.errors.push(`pasted JSON: ${(e as Error).message}`); }
     failedFetches.clear();
-    void render();
+    if (isHttp() && typeof navigator !== "undefined" &&
+    "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("sw.js").catch(() => { });
+}
+
+void render();
   });
   $("#lexSearch")?.addEventListener("submit", ev => {
     ev.preventDefault();
@@ -746,7 +766,12 @@ function wire(r: Route) {
     p.done[r.lesson] = !p.done[r.lesson];
     if (!p.done[r.lesson]) delete p.done[r.lesson];
     setProgress(r.book!, p);
-    void render();
+    if (isHttp() && typeof navigator !== "undefined" &&
+    "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("sw.js").catch(() => { });
+}
+
+void render();
   });
   const overview = r.book ? state.overviews.get(r.book) : undefined;
   const chapter = r.book ? state.chapters.get(`${r.book}:${r.chapter}`) : undefined;
@@ -776,5 +801,10 @@ document.addEventListener("drop", e => {
   if (e.dataTransfer?.files.length) void loadFiles(e.dataTransfer.files);
 });
 window.addEventListener("hashchange", () => void render());
+
+if (isHttp() && typeof navigator !== "undefined" &&
+    "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("sw.js").catch(() => { });
+}
 
 void render();

@@ -186,6 +186,8 @@ td small { display: block; color: var(--muted); }
 .senses li { margin: .25rem 0; }
 .loading { text-align: center; color: var(--muted); }
 .hint { color: var(--muted); }
+details.loader summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+details.loader > div { margin-top: .75rem; }
 
 </style>
 </head>
@@ -367,6 +369,10 @@ async function loadFiles(files) {
     if (!loaded && !state.errors.length)
         state.errors.push("No JSON data files were found in that selection.");
     failedFetches.clear();
+    if (isHttp() && typeof navigator !== "undefined" &&
+        "serviceWorker" in navigator) {
+        void navigator.serviceWorker.register("sw.js").catch(() => { });
+    }
     void render();
 }
 const isHttp = () => location.protocol.startsWith("http");
@@ -529,10 +535,15 @@ const link = (params) => "#?" + new URLSearchParams(Object.entries(params).map((
 const strongLabel = (corpusKey, strong) => `${corpusKey === "grc" ? "G" : "H"}${strong}`;
 /* ---------- views ---------------------------------------------------------- */
 function loaderHtml() {
+    if (isHttp()) {
+        return state.errors.length ? `<section class="loader">
+      <ul class="errors">${state.errors.map(() => `<li>Something could not be loaded. Check your connection and try again.</li>`).join("")}</ul>
+    </section>` : "";
+    }
     const loaded = [...state.overviews.keys()].sort();
-    return `<section class="loader">
+    return `<details class="loader" ${state.errors.length ? "open" : ""}>
+    <summary>Open local data</summary>
     <div>
-      <strong>Distributed data</strong>
       <span>${state.index ? "index loaded" : "no index yet"}${loaded.length ? ` · books opened: ${loaded.join(", ")}` : ""}${state.chapters.size ? ` · ${state.chapters.size} chapter file(s)` : ""}</span>
     </div>
     <div class="loader-actions">
@@ -542,17 +553,16 @@ function loaderHtml() {
     </div>
     <input type="file" id="fileInput" accept=".json,application/json" multiple hidden>
     <input type="file" id="folderInput" webkitdirectory hidden>
-    <p class="hint">${isHttp()
-        ? "Served over http(s): each view fetches only its own small file from <code>data/</code>."
-        : "On <code>file://</code>, open the exported <code>data</code> folder, or drop individual JSON files (index, overview, chapter, lexicon, lessons) anywhere on this page."}
-    Nothing is uploaded.</p>
+    <p class="hint">Local fallback only: open the exported <code>data</code>
+    folder, or drop individual JSON files (index, overview, chapter, lexicon,
+    lessons) anywhere on this page. Nothing is uploaded.</p>
     ${state.errors.length ? `<ul class="errors">${state.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
     <div id="pasteBox" hidden>
       <textarea id="pasteText" rows="6" spellcheck="false"
         placeholder='{"format":"bibla-chapter",…}'></textarea>
       <button class="button" id="pasteLoad" type="button">Load pasted file</button>
     </div>
-  </section>`;
+  </details>`;
 }
 function homeHtml() {
     if (!state.index && !state.overviews.size) {
@@ -735,7 +745,8 @@ function lessonsHtml(overview, lessons, r) {
 function lessonHtml(overview, blueprint, r) {
     if (!blueprint)
         return `<section class="empty"><h2>Lesson not found</h2>
-    <p>Its blueprint shard is not loaded yet.</p></section>`;
+    <p>${isHttp() ? "This lesson could not be loaded. Check your connection and try again."
+            : "Its blueprint shard is not loaded yet."}</p></section>`;
     const prog = getProgress(overview.code);
     const done = !!prog.done[r.lesson];
     return `<article class="lesson">
@@ -762,7 +773,8 @@ function readerHtml(overview, chapter, r) {
     if (!chapter || !verse)
         return `<section class="empty"><h2>Verse not found</h2>
     <p>${chapter ? `${esc(overview.book.title)} ${r.chapter} has no verse ${r.verse}.`
-            : `Chapter file <code>data/books/${esc(overview.code)}/chapters/${pad3(r.chapter)}.json</code> is not loaded yet.`}</p>
+            : isHttp() ? "This chapter could not be loaded. Check your connection and try again."
+                : `Chapter file <code>data/books/${esc(overview.code)}/chapters/${pad3(r.chapter)}.json</code> is not loaded yet.`}</p>
     ${refLink(list[0] ?? null, "Open first verse")}</section>`;
     const nodes = syntaxFor(chapter, r.verse);
     return `<section>
@@ -808,8 +820,9 @@ function tokenDetailHtml(overview, d, definitions = []) {
     </dl>
     ${definitions.length ? `<h3>Definition</h3>${definitions.map((def, i) => definitionHtml(def, tiers[i])).join("")}`
         : d.definition_ids
-            ? `<p class="hint">Definition shard not loaded yet; open the data
-           folder or serve over http(s) to fetch it.</p>`
+            ? `<p class="hint">${isHttp()
+                ? "The definition could not be loaded. Check your connection and try again."
+                : "Definition shard not loaded yet; open the data folder to load it."}</p>`
             : `<p class="hint">No STEPBible definition is joined to this token.</p>`}
     <a class="button ghost" href="${link({ book: overview.code, view: "lexeme",
         lemma: d.lemma, strong: d.strong, pos: d.pos,
@@ -822,8 +835,10 @@ function missingHtml(r) {
     const path = !r.book ? "data/index.json"
         : `data/books/${r.book}/overview.json`;
     return `<section class="empty"><h1>${known ? esc(known.title) : esc(r.book ?? "Bibla Lingua")}</h1>
-    <p><code>${esc(path)}</code> is not loaded yet. Open the exported
-    <code>data</code> folder above, or drop the file on this page.</p>
+    <p>${isHttp()
+        ? "This could not be loaded. Check your connection and try again."
+        : `<code>${esc(path)}</code> is not loaded yet. Open the exported
+         <code>data</code> folder above, or drop the file on this page.`}</p>
     <p><a href="#/">Return to the corpus</a></p></section>`;
 }
 function paint(r) {
@@ -889,7 +904,7 @@ async function render() {
     if (isHttp() && missingForRoute(r)) {
         $("#app").innerHTML = loaderHtml() +
             `<section class="empty loading"><h2>Loading…</h2>
-       <p>Fetching only the file this view needs.</p></section>`;
+       <p>One moment.</p></section>`;
         wire(r);
         await ensureRoute(r);
         if (seq !== renderSeq)
@@ -898,17 +913,17 @@ async function render() {
     paint(r);
 }
 function wire(r) {
-    const input = $("#fileInput");
-    input.addEventListener("change", () => {
+    const input = document.querySelector("#fileInput");
+    input?.addEventListener("change", () => {
         if (input.files)
             void loadFiles(input.files);
     });
-    const folder = $("#folderInput");
-    folder.addEventListener("change", () => {
+    const folder = document.querySelector("#folderInput");
+    folder?.addEventListener("change", () => {
         if (folder.files)
             void loadFiles(folder.files);
     });
-    $("#pasteBtn").addEventListener("click", () => {
+    document.querySelector("#pasteBtn")?.addEventListener("click", () => {
         const box = $("#pasteBox");
         box.hidden = !box.hidden;
     });
@@ -923,6 +938,10 @@ function wire(r) {
             state.errors.push(`pasted JSON: ${e.message}`);
         }
         failedFetches.clear();
+        if (isHttp() && typeof navigator !== "undefined" &&
+            "serviceWorker" in navigator) {
+            void navigator.serviceWorker.register("sw.js").catch(() => { });
+        }
         void render();
     });
     $("#lexSearch")?.addEventListener("submit", ev => {
@@ -943,6 +962,10 @@ function wire(r) {
         if (!p.done[r.lesson])
             delete p.done[r.lesson];
         setProgress(r.book, p);
+        if (isHttp() && typeof navigator !== "undefined" &&
+            "serviceWorker" in navigator) {
+            void navigator.serviceWorker.register("sw.js").catch(() => { });
+        }
         void render();
     });
     const overview = r.book ? state.overviews.get(r.book) : undefined;
@@ -973,6 +996,10 @@ document.addEventListener("drop", e => {
         void loadFiles(e.dataTransfer.files);
 });
 window.addEventListener("hashchange", () => void render());
+if (isHttp() && typeof navigator !== "undefined" &&
+    "serviceWorker" in navigator) {
+    void navigator.serviceWorker.register("sw.js").catch(() => { });
+}
 void render();
 
 </script>

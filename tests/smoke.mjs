@@ -24,7 +24,13 @@ const sandbox = {
     addEventListener() {},
   },
   window: { addEventListener() {}, scrollTo() {} },
-  location: { hash: "#/", protocol: "file:" },
+  location: { hash: "#/", protocol: "https:" },
+  fetch: async path => {
+    try {
+      const body = readFileSync(root + path, "utf8");
+      return { ok: true, json: async () => JSON.parse(body) };
+    } catch { return { ok: false, json: async () => ({}) }; }
+  },
   localStorage: {
     getItem: k => store.get(k) ?? null,
     setItem: (k, v) => store.set(k, v),
@@ -89,6 +95,11 @@ globalThis.__promise = (async function () {
   const def = await ensureDefinition("grc", "G3056");
   out.tokenDetail = tokenDetailHtml(
     state.overviews.get("JHN"), logosToken, def ? [def] : []);
+  // Hosted deep link: drop cached John files, render straight into the
+  // chapter route; the app must fetch overview + chapter transparently.
+  state.overviews.delete("JHN");
+  state.chapters.delete("JHN:1");
+  out.deepLink = await go("#?book=JHN&view=reader&chapter=1&verse=1");
   out.badFile = ingest({ hello: 1 }, "x.json");
   out.legacyRejectedShape = ingest({ format: "bibla-book-pack" }, "old.json");
   return out;
@@ -122,8 +133,13 @@ assert.match(o.genLexicon, /Genesis lexicon/);
 assert.match(o.tokenDetail, /lemma/);
 assert.match(o.tokenDetail, /Definition/);
 assert.match(o.tokenDetail, /G3056/);
+assert.match(o.deepLink, /Ἐν ἀρχῇ ἦν ὁ Λόγος/);
+assert.doesNotMatch(o.home, /Open data|Paste JSON|load.*pack/i);
+assert.doesNotMatch(o.deepLink, /Open data|Paste JSON|\.json|pack/i);
 assert.match(o.badFile, /not a Bibla data file/);
 assert.match(o.legacyRejectedShape, /legacy pack without code/);
-console.log("smoke OK: distributed index/overview/chapter/lexicon/lessons,",
+assert.ok(readFileSync(root + "sw.js", "utf8").includes("bibla-desktop-v2"),
+  "service worker present");
+console.log("smoke OK: hosted deep link + no load UI, distributed views,",
   "definition in lexeme + token detail, GEN RTL, progress, syntax",
   `(JHN ${o.jhnSyntax} nodes, GEN ${o.genSyntax} nodes at 1:1)`);
