@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bibla Lingua</title>
+<style>
+:root {
+  --ink: #17201e; --muted: #5d6a66; --paper: #ffffff; --wash: #eef3f1;
+  --card: #ffffff; --green: #174f43; --teal: #247b69; --gold: #9a6b24;
+  --line: rgba(23, 32, 30, .16); --shadow: 0 18px 50px rgba(23, 32, 30, .08);
+}
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0; color: var(--ink); background: var(--paper);
+  font: 16px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+a { color: var(--green); }
+h1, h2, h3 { margin: 0 0 .55em; font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.08; font-weight: 500; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.6rem); letter-spacing: -.04em; }
+h2 { font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -.03em; }
+h3 { font-size: 1.3rem; margin-top: 1.6rem; }
+p { margin: 0 0 1rem; }
+main { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; }
+section { margin: 2.5rem 0; }
+.orig { font-family: "SBL Greek", "Gentium Plus", "Times New Roman", Georgia, serif; }
+[dir="rtl"] .orig, .orig[dir="rtl"] {
+  font-family: "SBL Hebrew", "Ezra SIL", "Times New Roman", Georgia, serif; }
+.display-orig { font-size: 3rem; }
+
+.site-header, .site-footer {
+  width: min(1320px, calc(100% - 2rem)); margin: 0 auto; display: flex;
+  align-items: baseline; justify-content: space-between; gap: 2rem;
+  padding: 1.25rem 0; border-bottom: 1px solid var(--line);
+}
+.site-header p, .site-footer p { color: var(--muted); margin: 0; }
+.brand { color: var(--ink); font: 700 1.15rem Georgia, serif;
+  text-decoration: none; text-transform: uppercase; letter-spacing: .11em; }
+.brand span { color: var(--teal); }
+.site-footer { margin-top: 6rem; border-top: 1px solid var(--line);
+  border-bottom: 0; font-size: .85rem; }
+
+.loader {
+  display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center;
+  justify-content: space-between; margin: 1.5rem 0 0; padding: 1rem 1.25rem;
+  background: var(--wash); border: 1px solid var(--line); border-radius: 12px;
+}
+.loader span { color: var(--muted); margin-inline-start: .75rem; }
+.loader .hint { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .9rem; }
+.loader .errors { flex-basis: 100%; margin: 0; color: #8c2b1d; }
+.loader textarea { width: 100%; font-family: ui-monospace, monospace; }
+#pasteBox { flex-basis: 100%; }
+.button {
+  display: inline-block; padding: .55rem 1.1rem; border-radius: 999px;
+  background: var(--green); color: #fff; border: 1px solid var(--green);
+  font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.button.ghost { background: transparent; color: var(--green); }
+.loader-actions { display: flex; gap: .5rem; }
+
+.hero { padding: clamp(2.5rem, 7vw, 5rem) 0 2rem; max-width: 1060px; }
+.eyebrow { color: var(--teal); font-size: .74rem; font-weight: 800;
+  letter-spacing: .16em; text-transform: uppercase; }
+.lede { max-width: 780px; color: #3d4a46; font: 1.2rem/1.55 Georgia, serif; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  margin-top: 2.5rem; background: var(--line); border: 1px solid var(--line); }
+.stats > div { background: var(--paper); padding: 1.3rem; }
+.stats strong { display: block; color: var(--green); font: 2rem/1 Georgia, serif; }
+.stats span { color: var(--muted); font-size: .77rem;
+  text-transform: uppercase; letter-spacing: .08em; }
+.stats.compact { grid-template-columns: repeat(3, 1fr); max-width: 700px; }
+.stats.compact strong { font-size: 1.4rem; }
+
+.section-heading { display: flex; align-items: end; justify-content: space-between;
+  gap: 2rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+.book-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.book-card { padding: 1.5rem; color: var(--ink); background: var(--card);
+  border: 1px solid var(--line); text-decoration: none; box-shadow: var(--shadow); }
+.book-card:hover { border-color: var(--teal); }
+.book-card.loaded { border-inline-start: 4px solid var(--teal); }
+.book-card h3 { margin-top: .4rem; }
+.book-code { color: var(--teal); font-size: .74rem; font-weight: 800;
+  letter-spacing: .12em; text-transform: uppercase; }
+.book-card dl { display: flex; gap: 2rem; margin: 1rem 0 0; }
+.book-card dt { color: var(--muted); font-size: .72rem;
+  text-transform: uppercase; letter-spacing: .08em; }
+.book-card dd { margin: 0; font: 1.3rem Georgia, serif; color: var(--green); }
+
+.crumb { display: flex; gap: .6rem; margin-top: 2rem; color: var(--muted); }
+.book-hero { display: flex; justify-content: space-between; gap: 2rem;
+  align-items: end; margin: 1rem 0 1.5rem; }
+.mini-stats { text-align: end; }
+.mini-stats strong { display: block; font: 2rem Georgia, serif; color: var(--green); }
+.mini-stats span { color: var(--muted); font-size: .77rem;
+  text-transform: uppercase; letter-spacing: .08em; }
+.tabs { display: flex; gap: .25rem; border-bottom: 2px solid var(--line);
+  margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tabs a { padding: .6rem 1.1rem; text-decoration: none; color: var(--muted);
+  font-weight: 600; }
+.tabs a.active { color: var(--green); box-shadow: inset 0 -3px var(--teal); }
+
+.overview-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 3rem; }
+.profile { padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+.profile small { color: var(--muted); }
+.metric-list { margin: 0 0 1.5rem; }
+.metric-list > div { display: flex; justify-content: space-between; gap: 1rem;
+  padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.metric-list dt { color: var(--muted); text-transform: capitalize; }
+.metric-list dd { margin: 0; font-weight: 600; text-align: end; }
+
+.search, .reference-form { display: flex; gap: .6rem; align-items: center;
+  flex-wrap: wrap; margin-bottom: 1.25rem; }
+.search input, .reference-form input, .loader textarea {
+  padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 8px;
+  font: inherit; background: #fff; }
+.search input { flex: 1; min-width: 240px; }
+.reference-form input { width: 6rem; }
+.search button, .reference-form button {
+  padding: .6rem 1.2rem; border-radius: 999px; border: 1px solid var(--green);
+  background: var(--green); color: #fff; font: inherit; font-weight: 600;
+  cursor: pointer; }
+
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: start; padding: .55rem .8rem;
+  border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-size: .74rem; text-transform: uppercase;
+  letter-spacing: .08em; }
+td small { display: block; color: var(--muted); }
+.pager { display: flex; gap: 1.5rem; align-items: center; margin-top: 1.25rem; }
+
+.chip-list { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { padding: .35rem .8rem; background: var(--wash);
+  border: 1px solid var(--line); border-radius: 999px; }
+.definition { padding: 1rem 1.25rem; background: var(--wash);
+  border-inline-start: 4px solid var(--gold); }
+
+.stage-nav { display: flex; gap: .5rem; margin-bottom: 1.5rem; }
+.stage-nav a { width: 2.4rem; height: 2.4rem; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 50%; text-decoration: none;
+  font-weight: 700; color: var(--muted); }
+.stage-nav a.active { background: var(--green); color: #fff; border-color: var(--green); }
+.lesson-list { list-style: none; margin: 0; padding: 0; counter-reset: lesson; }
+.lesson-list li { border-bottom: 1px solid var(--line); }
+.lesson-list a { display: grid; grid-template-columns: 10rem 1fr auto; gap: 1rem;
+  align-items: baseline; padding: .8rem .4rem; text-decoration: none; color: var(--ink); }
+.lesson-list a:hover { background: var(--wash); }
+.lesson-list span { color: var(--teal); font-size: .74rem; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; }
+.lesson-list small { color: var(--muted); }
+.lesson-list li.done strong { color: var(--muted); text-decoration: line-through; }
+.lesson footer { margin-top: 2.5rem; color: var(--muted); font-size: .9rem;
+  border-top: 1px solid var(--line); padding-top: 1rem; }
+
+.verse { font-size: 1.9rem; line-height: 1.7; padding: 1.5rem;
+  background: var(--wash); border-radius: 12px; }
+.token-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: .75rem; margin-top: 1.5rem; }
+.token { padding: .9rem; border: 1px solid var(--line); border-radius: 10px;
+  cursor: pointer; background: var(--card); }
+.token:hover, .token:focus { border-color: var(--teal); outline: none; }
+.token strong { display: block; font-size: 1.35rem; }
+.token span, .token small { display: block; color: var(--muted); }
+.token code { display: block; margin: .3rem 0; color: var(--gold); }
+.token-detail { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid var(--teal);
+  border-radius: 12px; }
+.syntax { margin-top: 2rem; }
+.syntax summary { cursor: pointer; font-weight: 700; color: var(--green); }
+.syntax li small { color: var(--muted); margin-inline-start: .5rem; }
+.empty { padding: 4rem 0; }
+
+@media (max-width: 820px) {
+  .book-grid, .overview-grid { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .lesson-list a { grid-template-columns: 1fr; gap: .2rem; }
+  .book-hero { flex-direction: column; align-items: start; }
+  .mini-stats { text-align: start; }
+}
+
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#/"><span>Bibla</span> Lingua</a>
+  <p>Greek · Hebrew · Aramaic. Read first. Master the book.</p>
+</header>
+<main id="app"></main>
+<footer class="site-footer">
+  <p>MACULA Greek and Hebrew Linguistic Datasets · CC BY 4.0 ·
+  Corpus evidence remains distinct from editorial claims.</p>
+  <p>Desktop port — no server, packs stay on this machine.</p>
+</footer>
+<script>
+"use strict";
+"use strict";
+/* Bibla Lingua — desktop port. Single-file build; data arrives as JSON packs
+   (bibla-index.json + bibla-<CODE>.json) via file picker, drag-and-drop,
+   paste, or fetch from a sibling data/ folder when served over http(s). */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? "—").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (v) => Number(v ?? 0).toLocaleString("en-US");
+const state = {
+    index: null,
+    packs: new Map(),
+    errors: [],
+};
+const progressKey = (code) => `bibla-progress:${code}`;
+function getProgress(code) {
+    try {
+        const raw = localStorage.getItem(progressKey(code));
+        if (raw)
+            return { done: {}, chapter: 1, verse: 1, ...JSON.parse(raw) };
+    }
+    catch { /* private mode etc. */ }
+    return { done: {}, chapter: 1, verse: 1 };
+}
+function setProgress(code, p) {
+    try {
+        localStorage.setItem(progressKey(code), JSON.stringify(p));
+    }
+    catch { }
+}
+/* ---------- pack loading --------------------------------------------------- */
+function ingest(obj, name) {
+    if (!obj || typeof obj !== "object")
+        return `${name}: not a JSON object`;
+    if (obj.format === "bibla-index") {
+        state.index = obj;
+        return null;
+    }
+    if (obj.format === "bibla-book-pack" && obj.code) {
+        state.packs.set(obj.code, obj);
+        return null;
+    }
+    return `${name}: not a Bibla pack (expected bibla-index.json or bibla-<CODE>.json)`;
+}
+async function loadFiles(files) {
+    state.errors = [];
+    for (const f of Array.from(files)) {
+        try {
+            const err = ingest(JSON.parse(await f.text()), f.name);
+            if (err)
+                state.errors.push(err);
+        }
+        catch (e) {
+            state.errors.push(`${f.name}: ${e.message}`);
+        }
+    }
+    render();
+}
+async function tryFetch(path) {
+    try {
+        const r = await fetch(path);
+        if (!r.ok)
+            return false;
+        return ingest(await r.json(), path) === null;
+    }
+    catch {
+        return false;
+    }
+}
+/* ---------- token helpers -------------------------------------------------- */
+function tok(pack, tuple) {
+    const out = {};
+    pack.tokenFields.forEach((f, i) => { out[f] = tuple[i]; });
+    return out;
+}
+function verseOf(pack, ch, vs) {
+    return pack.chapters?.[String(ch)]?.[String(vs)] ?? null;
+}
+function verseList(pack) {
+    const out = [];
+    for (const ch of Object.keys(pack.chapters ?? {}).map(Number).sort((a, b) => a - b))
+        for (const vs of Object.keys(pack.chapters[String(ch)]).map(Number).sort((a, b) => a - b))
+            out.push([ch, vs]);
+    return out;
+}
+function syntaxFor(pack, ch, vs) {
+    if (!pack.syntax || !pack.syntaxFields)
+        return [];
+    const f = pack.syntaxFields, ix = (n) => f.indexOf(n);
+    return pack.syntax
+        .filter(n => n[ix("start_chapter")] <= ch && n[ix("end_chapter")] >= ch &&
+        n[ix("start_verse")] <= vs && n[ix("end_verse")] >= vs)
+        .map(n => Object.fromEntries(f.map((k, i) => [k, n[i]])));
+}
+function examples(pack, e, limit = 100) {
+    const out = [];
+    for (const [ch, vs] of verseList(pack)) {
+        for (const t of verseOf(pack, ch, vs).tokens) {
+            const d = tok(pack, t);
+            if (d.lemma === e.lemma && String(d.strong) === String(e.strong) &&
+                d.pos === e.pos &&
+                (!e.language || !d.token_language || d.token_language === e.language)) {
+                out.push(d);
+                if (out.length >= limit)
+                    return out;
+            }
+        }
+    }
+    return out;
+}
+function route() {
+    const p = new URLSearchParams(location.hash.replace(/^#\/?/, ""));
+    return {
+        book: p.get("book")?.toUpperCase() || undefined,
+        view: p.get("view") || "overview",
+        q: p.get("q") || "", page: Math.max(1, +(p.get("page") || 1)),
+        stage: Math.min(6, Math.max(1, +(p.get("stage") || 1))),
+        chapter: Math.max(1, +(p.get("chapter") || 1)),
+        verse: Math.max(1, +(p.get("verse") || 1)),
+        lemma: p.get("lemma") || "", strong: p.get("strong") || "",
+        pos: p.get("pos") || "", lang: p.get("lang") || "",
+        lesson: p.get("lesson") || "",
+    };
+}
+const link = (params) => "#?" + new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
+/* ---------- views ---------------------------------------------------------- */
+function loaderHtml() {
+    const loaded = [...state.packs.keys()].sort();
+    return `<section class="loader">
+    <div>
+      <strong>Data packs</strong>
+      <span>${state.index ? "index loaded" : "no index yet"}${loaded.length ? ` · books loaded: ${loaded.join(", ")}` : ""}</span>
+    </div>
+    <div class="loader-actions">
+      <label class="button" for="fileInput">Open pack files…</label>
+      <button class="button ghost" id="pasteBtn" type="button">Paste JSON</button>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" multiple hidden>
+    <p class="hint">Drop <code>bibla-index.json</code> and <code>bibla-&lt;CODE&gt;.json</code>
+    book packs anywhere on this page. Nothing is uploaded; packs stay on this machine.</p>
+    ${state.errors.length ? `<ul class="errors">${state.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
+    <div id="pasteBox" hidden>
+      <textarea id="pasteText" rows="6" spellcheck="false"
+        placeholder='{"format":"bibla-book-pack",…}'></textarea>
+      <button class="button" id="pasteLoad" type="button">Load pasted pack</button>
+    </div>
+  </section>`;
+}
+function homeHtml() {
+    if (!state.index && !state.packs.size) {
+        return `<section class="hero">
+      <p class="eyebrow">Greek · Hebrew · Aramaic</p>
+      <h1>A lexicon and learning path for every biblical book.</h1>
+      <p class="lede">Open the corpus index pack to see all sixty-six books,
+      then open a book pack to read it. Every Macula token is preserved,
+      morphologically parsed, connected to syntax, placed in a per-book
+      lexicon, and mapped to an instructional blueprint.</p></section>`;
+    }
+    const s = state.index?.summary;
+    const books = state.index?.books ??
+        [...state.packs.values()].map(p => ({ ...p.book, _corpus: p.corpus }));
+    return `
+  <section class="hero">
+    <p class="eyebrow">Complete Greek, Hebrew, and Aramaic biblical corpora</p>
+    <h1>A lexicon and learning path for every biblical book.</h1>
+    ${s ? `<div class="stats">
+      <div><strong>${num(s.tokens)}</strong><span>tagged tokens</span></div>
+      <div><strong>${num(s.lexemes)}</strong><span>book-lexeme entries</span></div>
+      <div><strong>${num(s.syntax_nodes)}</strong><span>syntax nodes</span></div>
+      <div><strong>${num(s.lessons)}</strong><span>lesson blueprints</span></div>
+    </div>` : ""}
+  </section>
+  <section>
+    <div class="section-heading"><h2>Sixty-six corpus books</h2>
+      <p class="eyebrow">Greek New Testament · Hebrew Bible</p></div>
+    <div class="book-grid">${books.map(b => {
+        const have = state.packs.has(b.code);
+        return `<a class="book-card${have ? " loaded" : ""}"
+        href="${link({ book: b.code })}">
+        <span class="book-code">${esc(b.code)} · ${esc(b._corpus ?? "")}${have ? " · pack loaded" : ""}</span>
+        <h3>${esc(b.title)}</h3><p>${esc(b.genre)}</p>
+        <dl><div><dt>Tokens</dt><dd>${num(b.token_count)}</dd></div>
+        <div><dt>Lemmas</dt><dd>${num(b.lemma_count)}</dd></div></dl></a>`;
+    }).join("")}</div>
+  </section>
+  ${state.index?.coverage ? `<section>
+    <div class="section-heading"><h2>No linguistic domain left orphaned</h2>
+      <p class="eyebrow">Coverage contract</p></div>
+    <table><thead><tr><th>Domain</th><th>Items</th><th>Covered</th>
+      <th>Coverage</th></tr></thead><tbody>
+      ${state.index.coverage.map(c => `<tr><td>${esc(c.domain)}</td>
+        <td>${num(c.item_count)}</td><td>${num(c.covered_count)}</td>
+        <td>${esc(c.coverage_percent)}%</td></tr>`).join("")}
+    </tbody></table></section>` : ""}`;
+}
+function bookShell(pack, r, inner) {
+    const b = pack.book;
+    const tabs = [["overview", "Overview"], ["lexicon", "Lexicon"],
+        ["lessons", "Mastery path"], ["reader", "Reader"]];
+    const active = r.view === "lexeme" ? "lexicon"
+        : r.view === "lesson" ? "lessons" : r.view;
+    return `
+  <nav class="crumb"><a href="#/">Corpus</a><span>/</span>
+    <strong>${esc(b.title)}</strong></nav>
+  <section class="book-hero">
+    <div><p class="eyebrow">${esc(pack.corpus)} · ${esc(b.tradition)} ·
+      ${esc(b.genre)}</p><h1>${esc(b.title)}</h1>
+      <p>${esc(b.authorship_note)}</p></div>
+    <div class="mini-stats"><strong>${num(b.token_count)}</strong><span>tokens</span>
+      <strong>${num(b.lemma_count)}</strong><span>lemmas</span></div>
+  </section>
+  <nav class="tabs">${tabs.map(([k, label]) => `<a class="${active === k ? "active" : ""}"
+       href="${link({ book: pack.code, view: k })}">${label}</a>`).join("")}
+  </nav>${inner}`;
+}
+function overviewHtml(pack) {
+    return `<section class="overview-grid">
+    <div><div class="section-heading"><h2>Authorial profile</h2>
+      <p class="eyebrow">Book-level pedagogy</p></div>
+      ${(pack.profiles ?? []).map(p => `<article class="profile">
+        <h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>
+        <small>${esc(p.pedagogical_value)}</small></article>`).join("") ||
+        "<p>No profiles in this pack.</p>"}
+    </div>
+    <aside><h2>Corpus metrics</h2><dl class="metric-list">
+      ${(pack.metrics ?? []).map(m => `<div>
+        <dt>${esc(String(m.metric).replace(/_/g, " "))}</dt>
+        <dd>${m.unit === "ratio" ? Number(m.value).toFixed(3)
+        : Number(m.value).toFixed(1)}</dd></div>`).join("")}
+      </dl>
+      <a class="button" href="${link({ book: pack.code, view: "lessons" })}">
+        Begin mastery path</a></aside></section>`;
+}
+function lexiconHtml(pack, r) {
+    const q = r.q.trim().toLowerCase();
+    const all = (pack.lexicon ?? []).filter(e => !q ||
+        e.lemma.toLowerCase().includes(q) ||
+        String(e.head_gloss ?? "").toLowerCase().includes(q) ||
+        String(e.strong).toLowerCase().includes(q));
+    const per = 100, pages = Math.max(1, Math.ceil(all.length / per));
+    const page = Math.min(r.page, pages);
+    const entries = all.slice((page - 1) * per, page * per);
+    return `<section>
+    <div class="section-heading"><h2>${esc(pack.book.title)} lexicon</h2>
+      <p class="eyebrow">Every lemma in context · ${num(all.length)} entries</p></div>
+    <form class="search" id="lexSearch">
+      <input name="q" value="${esc(r.q)}"
+        placeholder="Lemma, gloss, or Strong number">
+      <button>Search</button></form>
+    <div class="table-wrap"><table><thead><tr><th>Lemma</th><th>Gloss</th>
+      <th>POS</th><th>Tokens</th><th>Forms</th><th>First</th></tr></thead>
+      <tbody>${entries.map(e => `<tr>
+        <td><a class="orig" href="${link({ book: pack.code, view: "lexeme",
+        lemma: e.lemma, strong: e.strong, pos: e.pos,
+        ...(e.language ? { lang: e.language } : {}) })}">${esc(e.lemma)}</a>
+          <small>${e.language ? esc(String(e.language).toUpperCase()) + " · " : "G"}${esc(e.strong)}</small></td>
+        <td>${esc(e.head_gloss)}</td><td>${esc(e.pos)}</td>
+        <td>${num(e.token_count)}</td><td>${num(e.form_count)}</td>
+        <td>${esc(e.first_ref)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="pager">
+      ${page > 1 ? `<a href="${link({ book: pack.code, view: "lexicon", q: r.q, page: page - 1 })}">← Previous</a>` : ""}
+      <span>Page ${page} of ${pages}</span>
+      ${page < pages ? `<a href="${link({ book: pack.code, view: "lexicon", q: r.q, page: page + 1 })}">Next →</a>` : ""}
+    </div></section>`;
+}
+function lexemeHtml(pack, r) {
+    const e = (pack.lexicon ?? []).find(x => x.lemma === r.lemma &&
+        String(x.strong) === r.strong && x.pos === r.pos &&
+        (!r.lang || x.language === r.lang));
+    if (!e)
+        return `<section class="empty"><h2>Lexeme not found</h2></section>`;
+    const ex = examples(pack, e);
+    const def = e.definition;
+    return `<section>
+    <p class="eyebrow">Book lexeme</p>
+    <h2 class="orig display-orig" ${pack.rtl ? 'dir="rtl"' : ""}>${esc(e.lemma)}</h2>
+    <p class="lede">${esc(e.head_gloss ?? "No supplied gloss")} ·
+      ${e.language ? esc(String(e.language).toUpperCase()) : "G"}${esc(e.strong)} ·
+      ${esc(e.pos)}${e.transliterations?.length
+        ? " · " + esc(e.transliterations.join(", ")) : ""}</p>
+    <div class="stats compact">
+      <div><strong>${num(e.token_count)}</strong><span>tokens</span></div>
+      <div><strong>${num(e.form_count)}</strong><span>forms</span></div>
+      <div><strong>${esc(e.first_ref)}</strong><span>first occurrence</span></div>
+    </div>
+    ${def ? `<h3>Definition</h3><article class="definition">${Object.entries(def).map(([k, v]) => `<p><strong>${esc(k.replace(/_/g, " "))}:</strong> ${esc(typeof v === "object" ? JSON.stringify(v) : v)}</p>`).join("")}
+      </article>` : ""}
+    ${e.glosses?.length ? `<h3>Glosses in this book</h3>
+      <p>${e.glosses.map((g) => esc(g)).join(" · ")}</p>` : ""}
+    ${e.domains?.length ? `<h3>Semantic domains</h3>
+      <p>${e.domains.map((d) => esc(d)).join(" · ")}</p>` : ""}
+    <h3>Inflected forms</h3><div class="chip-list">
+      ${e.forms.map(f => `<span class="chip"><b class="orig">${esc(f[0])}</b>
+        ${esc(f[1])} ×${num(f[2])}</span>`).join("")}</div>
+    <h3>Examples</h3><div class="table-wrap"><table><thead><tr>
+      <th>Reference</th><th>Form</th><th>Gloss</th><th>Morphology</th>
+      <th>Role</th></tr></thead><tbody>
+      ${ex.map(x => `<tr><td>${esc(x.ref)}</td>
+        <td class="orig">${esc(x.surface)}</td><td>${esc(x.gloss)}</td>
+        <td><code>${esc(x.morph)}</code></td>
+        <td>${esc(x.semantic_role)}</td></tr>`).join("")}
+      </tbody></table></div></section>`;
+}
+function lessonsHtml(pack, r) {
+    const prog = getProgress(pack.code);
+    const path = (pack.lessons?.path ?? []).filter(p => p.stage === r.stage);
+    const doneCount = (pack.lessons?.path ?? [])
+        .filter(p => prog.done[p.lesson_id]).length;
+    return `<section>
+    <div class="section-heading"><h2>Stage ${r.stage} learning path</h2>
+      <p class="eyebrow">Novice to mastery · ${num(doneCount)} of
+        ${num(pack.lessons?.path.length)} marked done in this book</p></div>
+    <nav class="stage-nav">${[1, 2, 3, 4, 5, 6].map(i => `<a class="${r.stage === i ? "active" : ""}"
+         href="${link({ book: pack.code, view: "lessons", stage: i })}">${i}</a>`).join("")}
+    </nav>
+    <ol class="lesson-list">${path.map(p => {
+        const b = pack.lessons.blueprints[p.lesson_id] ?? {};
+        return `<li class="${prog.done[p.lesson_id] ? "done" : ""}">
+        <a href="${link({ book: pack.code, view: "lesson", lesson: p.lesson_id })}">
+          <span>${esc(b.domain ?? "")}</span>
+          <strong>${esc(b.title ?? p.lesson_id)}</strong>
+          <small>${num(p.occurrence_count)} occurrence${p.occurrence_count === 1 ? "" : "s"}${p.first_ref ? " · first at " + esc(p.first_ref) : ""}${prog.done[p.lesson_id] ? " · done" : ""}</small></a></li>`;
+    }).join("")}</ol></section>`;
+}
+function lessonHtml(pack, r) {
+    const b = pack.lessons?.blueprints[r.lesson];
+    if (!b)
+        return `<section class="empty"><h2>Lesson not found</h2></section>`;
+    const prog = getProgress(pack.code);
+    const done = !!prog.done[r.lesson];
+    return `<article class="lesson">
+    <p class="eyebrow">Stage ${esc(b.stage)} · ${esc(b.domain)} · ${esc(b.status)}</p>
+    <h2>${esc(b.title)}</h2>
+    <h3>Objective</h3><p>${esc(b.objective)}</p>
+    <h3>Explanation scaffold</h3><p>${esc(b.explanation)}</p>
+    <h3>Exercise</h3><p>${esc(b.exercise_template)}</p>
+    ${b.features?.length ? `<h3>Features</h3><ul>${b.features.map((f) => `<li><strong>${esc(f.title)}</strong> — ${esc(f.description)}</li>`).join("")}
+      </ul>` : ""}
+    <p><button class="button" id="toggleDone" type="button">
+      ${done ? "Mark not done" : "Mark done"}</button></p>
+    <footer>${esc(b.source_note)}</footer></article>`;
+}
+function readerHtml(pack, r) {
+    const list = verseList(pack);
+    const idx = list.findIndex(([c, v]) => c === r.chapter && v === r.verse);
+    const verse = verseOf(pack, r.chapter, r.verse);
+    const prev = idx > 0 ? list[idx - 1] : null;
+    const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
+    const refLink = (cv, label) => cv
+        ? `<a class="button ghost" href="${link({ book: pack.code, view: "reader",
+            chapter: cv[0], verse: cv[1] })}">${label}</a>` : "";
+    if (!verse)
+        return `<section class="empty"><h2>Verse not found</h2>
+    <p>${esc(pack.book.title)} has chapters 1–${esc(pack.book.chapter_count)}.</p>
+    ${refLink(list[0] ?? null, "Open first verse")}</section>`;
+    const nodes = syntaxFor(pack, r.chapter, r.verse);
+    return `<section>
+    <div class="section-heading">
+      <h2>${esc(pack.code)} ${r.chapter}:${r.verse}</h2>
+      <p class="eyebrow">Text-linked analysis</p></div>
+    <form class="reference-form" id="refForm">
+      <label>Chapter <input type="number" min="1" name="chapter" value="${r.chapter}"></label>
+      <label>Verse <input type="number" min="1" name="verse" value="${r.verse}"></label>
+      <button>Open</button>
+      ${refLink(prev, "← Prev")}${refLink(next, "Next →")}
+    </form>
+    <p class="verse orig" lang="${pack.rtl ? "he" : "grc"}"
+       ${pack.rtl ? 'dir="rtl"' : ""}>${esc(verse.text)}</p>
+    <div class="token-grid">${verse.tokens.map((t, i) => {
+        const d = tok(pack, t);
+        const rtl = pack.rtl || d.token_language;
+        return `<article class="token" data-token="${i}" tabindex="0"
+          ${rtl ? 'dir="rtl"' : ""}>
+        <strong class="orig">${esc(d.surface)}</strong>
+        <span>${esc(d.lemma)} · ${esc(d.gloss)}</span>
+        <code>${esc(d.morph)}</code>
+        <small>${esc(d.semantic_role ?? "")}${d.stem ? " · " + esc(d.stem) : ""}${d.state ? " · " + esc(d.state) : ""}${d.semantic_domain ? " · " + esc(d.semantic_domain) : ""}</small>
+      </article>`;
+    }).join("")}</div>
+    <div id="tokenDetail"></div>
+    ${nodes.length ? `<details class="syntax"><summary>Syntax nodes covering
+      this verse (${nodes.length})</summary><ul>${nodes.map(n => `<li style="margin-inline-start:${Number(n.depth ?? 0) * 1.2}em">
+        <strong>${esc(n.node_class)}</strong>${n.node_type ? " · " + esc(n.node_type) : ""}
+        ${n.semantic_role ? " · " + esc(n.semantic_role) : ""}
+        ${n.clause_type ? " · " + esc(n.clause_type) : ""}
+        <small>${esc(n.start_chapter)}:${esc(n.start_verse)}–${esc(n.end_chapter)}:${esc(n.end_verse)}${n.rule ? " · " + esc(n.rule) : ""}</small>
+      </li>`).join("")}</ul></details>` : ""}
+  </section>`;
+}
+function tokenDetailHtml(pack, d) {
+    const skip = new Set(["surface", "after_text", "id", "parent_id"]);
+    const fields = Object.entries(d).filter(([k, v]) => !skip.has(k) && v !== null && v !== undefined && v !== "");
+    return `<article class="token-detail">
+    <h3 class="orig" ${pack.rtl ? 'dir="rtl"' : ""}>${esc(d.surface)}</h3>
+    <dl class="metric-list">${fields.map(([k, v]) => `<div><dt>${esc(k.replace(/_/g, " "))}</dt><dd>${esc(v)}</dd></div>`).join("")}
+    </dl>
+    <a class="button ghost" href="${link({ book: pack.code, view: "lexeme",
+        lemma: d.lemma, strong: d.strong, pos: d.pos,
+        ...(d.token_language ? { lang: d.token_language } : {}) })}">
+      Open lexeme in ${esc(pack.book.title)}</a></article>`;
+}
+/* ---------- render + wiring ------------------------------------------------ */
+function render() {
+    const r = route();
+    let main;
+    if (!r.book) {
+        main = homeHtml();
+        document.title = "Bibla Lingua";
+    }
+    else {
+        const pack = state.packs.get(r.book);
+        if (!pack) {
+            const known = state.index?.books?.find(b => b.code === r.book);
+            main = `<section class="empty"><h1>${known ? esc(known.title) : esc(r.book)}</h1>
+        <p>The <code>bibla-${esc(r.book)}.json</code> pack is not loaded yet.
+        Open it above, or drop it on this page.</p>
+        <p><a href="#/">Return to the corpus</a></p></section>`;
+            document.title = `${r.book} · Bibla Lingua`;
+        }
+        else {
+            document.title = `${pack.book.title} · Bibla Lingua`;
+            const inner = r.view === "lexicon" ? lexiconHtml(pack, r) :
+                r.view === "lexeme" ? lexemeHtml(pack, r) :
+                    r.view === "lessons" ? lessonsHtml(pack, r) :
+                        r.view === "lesson" ? lessonHtml(pack, r) :
+                            r.view === "reader" ? readerHtml(pack, r) :
+                                overviewHtml(pack);
+            main = bookShell(pack, r, inner);
+            if (r.view === "reader") {
+                const p = getProgress(r.book);
+                if (p.chapter !== r.chapter || p.verse !== r.verse) {
+                    p.chapter = r.chapter;
+                    p.verse = r.verse;
+                    setProgress(r.book, p);
+                }
+            }
+        }
+    }
+    $("#app").innerHTML = loaderHtml() + main;
+    wire(r);
+    window.scrollTo(0, 0);
+}
+function wire(r) {
+    const input = $("#fileInput");
+    input.addEventListener("change", () => {
+        if (input.files)
+            void loadFiles(input.files);
+    });
+    $("#pasteBtn").addEventListener("click", () => {
+        const box = $("#pasteBox");
+        box.hidden = !box.hidden;
+    });
+    $("#pasteLoad")?.addEventListener("click", () => {
+        state.errors = [];
+        try {
+            const err = ingest(JSON.parse($("#pasteText").value), "pasted JSON");
+            if (err)
+                state.errors.push(err);
+        }
+        catch (e) {
+            state.errors.push(`pasted JSON: ${e.message}`);
+        }
+        render();
+    });
+    $("#lexSearch")?.addEventListener("submit", ev => {
+        ev.preventDefault();
+        const q = ev.target.querySelector("input").value;
+        location.hash = link({ book: r.book, view: "lexicon", q });
+    });
+    $("#refForm")?.addEventListener("submit", ev => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        location.hash = link({ book: r.book, view: "reader",
+            chapter: Number(fd.get("chapter") || 1),
+            verse: Number(fd.get("verse") || 1) });
+    });
+    $("#toggleDone")?.addEventListener("click", () => {
+        const p = getProgress(r.book);
+        p.done[r.lesson] = !p.done[r.lesson];
+        if (!p.done[r.lesson])
+            delete p.done[r.lesson];
+        setProgress(r.book, p);
+        render();
+    });
+    const pack = r.book ? state.packs.get(r.book) : undefined;
+    if (pack && r.view === "reader") {
+        document.querySelectorAll(".token").forEach(el => {
+            const show = () => {
+                const verse = verseOf(pack, r.chapter, r.verse);
+                const d = tok(pack, verse.tokens[Number(el.dataset.token)]);
+                $("#tokenDetail").innerHTML = tokenDetailHtml(pack, d);
+                $("#tokenDetail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+            };
+            el.addEventListener("click", show);
+            el.addEventListener("keydown", e => {
+                if (e.key === "Enter")
+                    show();
+            });
+        });
+    }
+}
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => {
+    e.preventDefault();
+    if (e.dataTransfer?.files.length)
+        void loadFiles(e.dataTransfer.files);
+});
+window.addEventListener("hashchange", render);
+void (async () => {
+    render();
+    // When served over http(s), pick up sibling packs automatically.
+    if (location.protocol.startsWith("http")) {
+        if (await tryFetch("data/bibla-index.json"))
+            render();
+        const r = route();
+        if (r.book && !state.packs.has(r.book) &&
+            await tryFetch(`data/bibla-${r.book}.json`))
+            render();
+    }
+})();
+
+</script>
+</body>
+</html>
